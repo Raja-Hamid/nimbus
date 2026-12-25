@@ -184,7 +184,15 @@ void main() {
               );
               expect(scrollable.position.maxScrollExtent, 0);
             }
-            await tester.ensureVisible(find.byType(ElevatedButton));
+            // Content scrolls to the screen edge, and stops above the bar.
+            expect(
+              tester.getRect(find.byType(Scrollable).first).bottom,
+              size.height,
+            );
+            await tester.drag(
+              find.byType(Scrollable).first,
+              const Offset(0, -2000),
+            );
             await settle(tester);
             expect(
               tester.getRect(find.byType(ElevatedButton)).bottom,

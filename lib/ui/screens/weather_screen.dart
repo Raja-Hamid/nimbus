@@ -39,12 +39,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
           await finished;
         },
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            35.w,
-            (1.5 * kToolbarHeight).h,
-            35.w,
-            max(20.w, MediaQuery.paddingOf(context).bottom + 8),
-          ),
+          padding: EdgeInsets.fromLTRB(35.w, (1.5 * kToolbarHeight).h, 35.w, 0),
           child: SizedBox(
             height: MediaQuery.of(context).size.height,
             child: BackgroundGradient(
@@ -65,6 +60,14 @@ class _WeatherScreenState extends State<WeatherScreen> {
                       height: MediaQuery.of(context).size.height,
                       child: SingleChildScrollView(
                         physics: AlwaysScrollableScrollPhysics(),
+                        // Inside the scroll view, so that content scrolls
+                        // behind the system navigation bar.
+                        padding: EdgeInsets.only(
+                          bottom: max(
+                            20.w,
+                            MediaQuery.paddingOf(context).bottom + 8,
+                          ),
+                        ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.center,
