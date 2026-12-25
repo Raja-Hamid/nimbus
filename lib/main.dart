@@ -6,10 +6,6 @@ import 'package:nimbus/bloc/weather_bloc.dart';
 import 'package:nimbus/ui/screens/weather_screen.dart';
 
 void main() {
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
-  );
-
   runApp(const MyApp());
 }
 
@@ -25,6 +21,13 @@ class MyApp extends StatelessWidget {
           create: (context) => WeatherBloc()..add(FetchWeather()),
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
+            builder:
+                (context, child) => AnnotatedRegion(
+                  value: SystemUiOverlayStyle.light.copyWith(
+                    statusBarColor: Colors.transparent,
+                  ),
+                  child: child!,
+                ),
             home: const WeatherScreen(),
           ),
         );

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -26,47 +28,70 @@ class _ForecastScreenState extends State<ForecastScreen> {
           35.w,
           (1.5 * kToolbarHeight).h,
           35.w,
-          20.w,
+          max(20.w, MediaQuery.paddingOf(context).bottom + 8),
         ),
         child: BackgroundGradient(
-          child: BlocBuilder<ForecastBloc, ForecastState>(
-            builder: (context, state) {
-              if (state is ForecastLoading) {
-                return const Center(child: CircularProgressIndicator());
-              } else if (state is ForecastFailure) {
-                return LoadErrorView(
-                  failure: state.failure,
-                  onRetry:
-                      () => context.read<ForecastBloc>().add(FetchForecast()),
-                );
-              } else if (state is ForecastSuccess) {
-                final forecast = state.forecast;
-                return Column(
-                  children: [
-                    Text(
-                      '7-Day Forecast',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 25.sp,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: forecast.length,
-                        itemBuilder: (_, i) => _buildForecastCard(forecast[i]),
-                      ),
-                    ),
-                    _buildAttribution(),
-                  ],
-                );
-              } else {
-                return const SizedBox.shrink();
-              }
-            },
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(
+                child: BlocBuilder<ForecastBloc, ForecastState>(
+                  builder:
+                      (context, state) => switch (state) {
+                        ForecastInitial() => const SizedBox.shrink(),
+                        ForecastLoading() => const Center(
+                          child: CircularProgressIndicator(color: Colors.white),
+                        ),
+                        ForecastFailure(:final failure) => LoadErrorView(
+                          failure: failure,
+                          onRetry:
+                              () => context.read<ForecastBloc>().add(
+                                FetchForecast(),
+                              ),
+                        ),
+                        ForecastSuccess(:final forecast) => Column(
+                          children: [
+                            Expanded(
+                              child: ListView.builder(
+                                padding: EdgeInsets.zero,
+                                itemCount: forecast.length,
+                                itemBuilder:
+                                    (_, i) => _buildForecastCard(forecast[i]),
+                              ),
+                            ),
+                            _buildAttribution(),
+                          ],
+                        ),
+                      },
+                ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        const BackButton(color: Colors.white),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '7-Day Forecast',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 25,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+        // Balances the back button so that the title stays centred.
+        const SizedBox(width: kMinInteractiveDimension),
+      ],
     );
   }
 
@@ -77,16 +102,9 @@ class _ForecastScreenState extends State<ForecastScreen> {
       margin: EdgeInsets.symmetric(vertical: 10.h),
       padding: EdgeInsets.all(18.h),
       decoration: BoxDecoration(
-        color: Colors.white.withAlpha((0.06 * 255).round()),
+        color: Colors.black.withAlpha((0.25 * 255).round()),
         borderRadius: BorderRadius.circular(24.r),
         border: Border.all(color: Colors.white.withAlpha((0.15 * 255).round())),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.white.withAlpha((0.05 * 255).round()),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,12 +132,15 @@ class _ForecastScreenState extends State<ForecastScreen> {
                     color: Colors.white.withAlpha((0.1 * 255).round()),
                     borderRadius: BorderRadius.circular(20.r),
                   ),
-                  child: Text(
-                    day.conditionLabel,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w400,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      day.conditionLabel,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   ),
                 ),
@@ -163,7 +184,8 @@ class _ForecastScreenState extends State<ForecastScreen> {
         color: Colors.white.withAlpha((0.08 * 255).round()),
         borderRadius: BorderRadius.circular(16.r),
       ),
-      child: Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
         child: Text(
           '$label\n$value',
           style: TextStyle(color: Colors.white, fontSize: 13.sp),
@@ -173,7 +195,7 @@ class _ForecastScreenState extends State<ForecastScreen> {
   }
 
   Widget _buildDetail(String text) {
-    return Text(text, style: TextStyle(color: Colors.white70, fontSize: 13.sp));
+    return Text(text, style: TextStyle(color: Colors.white, fontSize: 13.sp));
   }
 
   /// Open-Meteo's licence requires these links next to its data.
@@ -195,7 +217,7 @@ class _ForecastScreenState extends State<ForecastScreen> {
         text,
         style: TextStyle(
           color: Colors.white70,
-          fontSize: 13.sp,
+          fontSize: 13,
           decoration: TextDecoration.underline,
           decorationColor: Colors.white70,
         ),

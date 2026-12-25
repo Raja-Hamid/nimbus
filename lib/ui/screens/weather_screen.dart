@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -40,7 +42,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
             35.w,
             (1.5 * kToolbarHeight).h,
             35.w,
-            20.w,
+            max(20.w, MediaQuery.paddingOf(context).bottom + 8),
           ),
           child: SizedBox(
             height: MediaQuery.of(context).size.height,
@@ -114,7 +116,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                               textAlign: TextAlign.center,
                             ),
                             LiveDateTime(),
-                            SizedBox(height: 45.h),
+                            SizedBox(height: 30.h),
                             Table(
                               columnWidths: const {
                                 0: FlexColumnWidth(),
@@ -179,7 +181,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                                 ),
                               ],
                             ),
-                            SizedBox(height: 30.h),
+                            SizedBox(height: 18.h),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.white.withAlpha(
@@ -202,6 +204,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                               ),
                               child: Text(
                                 'View 7-Day Forecast',
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 18.sp,
@@ -236,7 +239,9 @@ class _WeatherScreenState extends State<WeatherScreen> {
                           () => context.read<WeatherBloc>().add(FetchWeather()),
                     );
                   } else {
-                    return Center(child: CircularProgressIndicator());
+                    return const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    );
                   }
                 },
               ),
@@ -253,26 +258,31 @@ class _WeatherScreenState extends State<WeatherScreen> {
       children: [
         Image.asset(assetPath, scale: 8),
         SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w300,
-              ),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w300,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-            SizedBox(height: 4),
-            Text(
-              value,
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+          ),
         ),
       ],
     );
