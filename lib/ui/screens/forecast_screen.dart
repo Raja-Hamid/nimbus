@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:nimbus/bloc/forecast_bloc.dart';
 import 'package:nimbus/models/forecast.dart';
 import 'package:nimbus/ui/widgets/background_gradient.dart';
+import 'package:nimbus/ui/widgets/load_error_view.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ForecastScreen extends StatefulWidget {
   const ForecastScreen({super.key});
@@ -32,11 +34,10 @@ class _ForecastScreenState extends State<ForecastScreen> {
               if (state is ForecastLoading) {
                 return const Center(child: CircularProgressIndicator());
               } else if (state is ForecastFailure) {
-                return Center(
-                  child: Text(
-                    state.message,
-                    style: TextStyle(color: Colors.red, fontSize: 16.sp),
-                  ),
+                return LoadErrorView(
+                  failure: state.failure,
+                  onRetry:
+                      () => context.read<ForecastBloc>().add(FetchForecast()),
                 );
               } else if (state is ForecastSuccess) {
                 final forecast = state.forecast;
@@ -56,6 +57,7 @@ class _ForecastScreenState extends State<ForecastScreen> {
                         itemBuilder: (_, i) => _buildForecastCard(forecast[i]),
                       ),
                     ),
+                    _buildAttribution(),
                   ],
                 );
               } else {
@@ -101,18 +103,24 @@ class _ForecastScreenState extends State<ForecastScreen> {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: Colors.white.withAlpha((0.1 * 255).round()),
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Text(
-                  day.conditionLabel,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w400,
+              SizedBox(width: 8.w),
+              Flexible(
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 12.w,
+                    vertical: 6.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withAlpha((0.1 * 255).round()),
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Text(
+                    day.conditionLabel,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
                 ),
               ),
@@ -130,26 +138,17 @@ class _ForecastScreenState extends State<ForecastScreen> {
             ],
           ),
           SizedBox(height: 12.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12.w,
+            runSpacing: 8.h,
             children: [
-              Text(
-                '🌧 Rain: ${day.prcp}mm',
-                style: TextStyle(color: Colors.white70, fontSize: 13.sp),
-              ),
-              Text(
-                '💨 Wind: ${day.wspd} km/h',
-                style: TextStyle(color: Colors.white70, fontSize: 13.sp),
-              ),
-            ],
-          ),
-          SizedBox(height: 12.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(child: _buildIconLabel("☀", day.probSunny)),
-              Expanded(child: _buildIconLabel("☁", day.probCloudy)),
-              Expanded(child: _buildIconLabel("🌧", day.probRainy)),
+              _buildDetail('🌧 Rain/snow: ${day.precipitation} mm'),
+              _buildDetail('💨 Max wind: ${day.maxWind} km/h'),
+              if (day.precipitationChance != null)
+                _buildDetail(
+                  '☔ Chance of rain or snow: ${day.precipitationChance}%',
+                ),
             ],
           ),
         ],
@@ -173,17 +172,34 @@ class _ForecastScreenState extends State<ForecastScreen> {
     );
   }
 
-  Widget _buildIconLabel(String emoji, double percent) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildDetail(String text) {
+    return Text(text, style: TextStyle(color: Colors.white70, fontSize: 13.sp));
+  }
+
+  /// Open-Meteo's licence requires these links next to its data.
+  Widget _buildAttribution() {
+    return Wrap(
+      alignment: WrapAlignment.center,
       children: [
-        Text(emoji, style: TextStyle(fontSize: 15.sp)),
-        SizedBox(width: 4.w),
-        Text(
-          '${percent.toStringAsFixed(1)}%',
-          style: TextStyle(color: Colors.white, fontSize: 13.sp),
-        ),
+        _buildLink('Weather data by Open-Meteo.com', 'https://open-meteo.com/'),
+        _buildLink('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
       ],
+    );
+  }
+
+  Widget _buildLink(String text, String url) {
+    return TextButton(
+      onPressed:
+          () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: Colors.white70,
+          fontSize: 13.sp,
+          decoration: TextDecoration.underline,
+          decorationColor: Colors.white70,
+        ),
+      ),
     );
   }
 }

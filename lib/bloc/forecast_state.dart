@@ -21,10 +21,10 @@ class ForecastSuccess extends ForecastState {
 }
 
 class ForecastFailure extends ForecastState {
-  final String message;
+  final LoadFailure failure;
 
-  const ForecastFailure(this.message);
+  const ForecastFailure(this.failure);
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }

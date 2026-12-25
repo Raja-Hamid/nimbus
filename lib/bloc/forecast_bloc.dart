@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:nimbus/models/forecast.dart';
 import 'package:nimbus/services/forecast_service.dart';
+import 'package:nimbus/services/load_failure.dart';
 import 'package:nimbus/services/location_service.dart';
 
 part 'forecast_event.dart';
@@ -21,8 +22,9 @@ class ForecastBloc extends Bloc<ForecastEvent, ForecastState> {
       final position = await LocationService.getCurrentLocation();
       final forecast = await ForecastService.fetchForecast(position);
       emit(ForecastSuccess(forecast));
-    } catch (e) {
-      emit(ForecastFailure(e.toString()));
+    } catch (e, stackTrace) {
+      addError(e, stackTrace);
+      emit(ForecastFailure(LoadFailure.from(e)));
     }
   }
 }
