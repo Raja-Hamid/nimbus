@@ -36,7 +36,8 @@ class BackgroundGradient extends StatelessWidget {
           child: Container(
             height: 300,
             width: 600,
-            decoration: BoxDecoration(color: Color(0xFFFFAB40)),
+            // Dark enough for white text to stay readable on top.
+            decoration: BoxDecoration(color: Color(0xFFC8700F)),
           ),
         ),
         BackdropFilter(

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -8,6 +10,8 @@ import 'package:nimbus/bloc/weather_bloc.dart';
 import 'package:nimbus/ui/screens/forecast_screen.dart';
 import 'package:nimbus/ui/widgets/background_gradient.dart';
 import 'package:nimbus/ui/widgets/live_date_time.dart';
+import 'package:nimbus/ui/widgets/load_error_view.dart';
+import 'package:nimbus/ui/widgets/open_meteo_credit.dart';
 
 class WeatherScreen extends StatefulWidget {
   const WeatherScreen({super.key});
@@ -24,19 +28,36 @@ class _WeatherScreenState extends State<WeatherScreen> {
       extendBodyBehindAppBar: true,
       body: RefreshIndicator(
         onRefresh: () async {
-          context.read<WeatherBloc>().add(FetchWeather());
+          final bloc = context.read<WeatherBloc>();
+          final finished = bloc.stream.firstWhere(
+            (state) =>
+                state is WeatherFailure ||
+                (state is WeatherSuccess && !state.isRefreshing),
+            orElse: () => bloc.state,
+          );
+          bloc.add(FetchWeather());
+          await finished;
         },
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             35.w,
             (1.5 * kToolbarHeight).h,
             35.w,
-            20.w,
+            max(20.w, MediaQuery.paddingOf(context).bottom + 8),
           ),
           child: SizedBox(
             height: MediaQuery.of(context).size.height,
             child: BackgroundGradient(
-              child: BlocBuilder<WeatherBloc, WeatherState>(
+              child: BlocConsumer<WeatherBloc, WeatherState>(
+                listenWhen:
+                    (_, state) =>
+                        state is WeatherSuccess && state.refreshFailure != null,
+                listener: (context, state) {
+                  final failure = (state as WeatherSuccess).refreshFailure!;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(SnackBar(content: Text(failure.message)));
+                },
                 builder: (context, state) {
                   if (state is WeatherSuccess) {
                     return SizedBox(
@@ -96,7 +117,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                               textAlign: TextAlign.center,
                             ),
                             LiveDateTime(),
-                            SizedBox(height: 45.h),
+                            SizedBox(height: 6.h),
                             Table(
                               columnWidths: const {
                                 0: FlexColumnWidth(),
@@ -108,16 +129,12 @@ class _WeatherScreenState extends State<WeatherScreen> {
                                     _buildInfoTile(
                                       'Sunrise',
                                       'assets/images/sunrise.png',
-                                      DateFormat.jm().format(
-                                        state.weather.sunrise,
-                                      ),
+                                      _formatTime(state.weather.sunrise),
                                     ),
                                     _buildInfoTile(
                                       'Sunset',
                                       'assets/images/sunset.png',
-                                      DateFormat.jm().format(
-                                        state.weather.sunset,
-                                      ),
+                                      _formatTime(state.weather.sunset),
                                     ),
                                   ],
                                 ),
@@ -150,18 +167,20 @@ class _WeatherScreenState extends State<WeatherScreen> {
                                     _buildInfoTile(
                                       'Temp Max',
                                       'assets/images/tempHigh.png',
-                                      '${state.weather.tempMax.round()}°C',
+                                      _formatTemp(state.weather.tempMax),
                                     ),
                                     _buildInfoTile(
                                       'Temp Min',
                                       'assets/images/tempLow.png',
-                                      '${state.weather.tempMin.round()}°C',
+                                      _formatTemp(state.weather.tempMin),
                                     ),
                                   ],
                                 ),
                               ],
                             ),
-                            SizedBox(height: 30.h),
+                            // Only the temperature range comes from Open-Meteo.
+                            if (state.weather.tempMax != null)
+                              const OpenMeteoCredit(),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.white.withAlpha(
@@ -184,6 +203,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                               ),
                               child: Text(
                                 'View 7-Day Forecast',
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 18.sp,
@@ -198,9 +218,9 @@ class _WeatherScreenState extends State<WeatherScreen> {
                                     builder:
                                         (context) => BlocProvider(
                                           create:
-                                              (context) =>
-                                                  ForecastBloc()
-                                                    ..add(FetchForecast()),
+                                              (context) => ForecastBloc(
+                                                state.weather.position,
+                                              )..add(FetchForecast()),
                                           child: const ForecastScreen(),
                                         ),
                                   ),
@@ -212,14 +232,15 @@ class _WeatherScreenState extends State<WeatherScreen> {
                       ),
                     );
                   } else if (state is WeatherFailure) {
-                    return Center(
-                      child: Text(
-                        'Failed to load weather',
-                        style: TextStyle(color: Colors.white),
-                      ),
+                    return LoadErrorView(
+                      failure: state.failure,
+                      onRetry:
+                          () => context.read<WeatherBloc>().add(FetchWeather()),
                     );
                   } else {
-                    return Center(child: CircularProgressIndicator());
+                    return const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    );
                   }
                 },
               ),
@@ -230,32 +251,42 @@ class _WeatherScreenState extends State<WeatherScreen> {
     );
   }
 
+  String _formatTime(DateTime? time) =>
+      time == null ? '–' : DateFormat.jm().format(time);
+
+  String _formatTemp(double? temp) => temp == null ? '–' : '${temp.round()}°C';
+
   Widget _buildInfoTile(String label, String assetPath, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Image.asset(assetPath, scale: 8),
         SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w300,
-              ),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w300,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ),
-            SizedBox(height: 4),
-            Text(
-              value,
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+          ),
         ),
       ],
     );

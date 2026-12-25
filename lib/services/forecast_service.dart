@@ -5,20 +5,50 @@ import 'package:nimbus/models/forecast.dart';
 
 class ForecastService {
   static Future<List<Forecast>> fetchForecast(Position position) async {
-    final response = await http.post(
-      Uri.parse('http://10.0.2.2:8000/predict'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'latitude': position.latitude,
-        'longitude': position.longitude,
-      }),
+    final daily = await _fetchDaily(
+      position,
+      fields: Forecast.apiFields,
+      days: 7,
+      timeout: const Duration(seconds: 15),
     );
+    final forecast = Forecast.listFromJson(daily);
+    if (forecast.isEmpty) throw Exception('Forecast response has no days');
+    return forecast;
+  }
 
-    if (response.statusCode == 200) {
-      final List<dynamic> data = jsonDecode(response.body)['forecast'];
-      return data.map((day) => Forecast.fromJson(day)).toList();
-    } else {
-      throw Exception('Failed to fetch forecast');
+  static Future<({double min, double max})> fetchTodayRange(
+    Position position,
+  ) async {
+    final daily = await _fetchDaily(
+      position,
+      fields: const ['temperature_2m_min', 'temperature_2m_max'],
+      days: 1,
+      timeout: const Duration(seconds: 5),
+    );
+    return (
+      min: (daily['temperature_2m_min'][0] as num).toDouble(),
+      max: (daily['temperature_2m_max'][0] as num).toDouble(),
+    );
+  }
+
+  static Future<Map<String, dynamic>> _fetchDaily(
+    Position position, {
+    required List<String> fields,
+    required int days,
+    required Duration timeout,
+  }) async {
+    final uri = Uri.https('api.open-meteo.com', '/v1/forecast', {
+      'latitude': '${position.latitude}',
+      'longitude': '${position.longitude}',
+      'daily': fields.join(','),
+      'timezone': 'auto',
+      'forecast_days': '$days',
+    });
+    final response = await http.get(uri).timeout(timeout);
+
+    if (response.statusCode != 200) {
+      throw Exception('Forecast request failed: ${response.statusCode}');
     }
+    return jsonDecode(response.body)['daily'];
   }
 }
