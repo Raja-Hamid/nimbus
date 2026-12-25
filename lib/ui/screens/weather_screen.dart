@@ -23,6 +23,10 @@ class WeatherScreen extends StatefulWidget {
 class _WeatherScreenState extends State<WeatherScreen> {
   @override
   Widget build(BuildContext context) {
+    final systemBars = MediaQuery.paddingOf(context);
+    final topSpace = (1.5 * kToolbarHeight).h;
+    final bottomSpace = max(20.w, systemBars.bottom + 8);
+
     return Scaffold(
       backgroundColor: Colors.black,
       extendBodyBehindAppBar: true,
@@ -38,11 +42,16 @@ class _WeatherScreenState extends State<WeatherScreen> {
           bloc.add(FetchWeather());
           await finished;
         },
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(35.w, (1.5 * kToolbarHeight).h, 35.w, 0),
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height,
-            child: BackgroundGradient(
+        child: Stack(
+          children: [
+            // Placed as on the forecast screen, so that the background doesn't
+            // move between them.
+            Padding(
+              padding: EdgeInsets.fromLTRB(35.w, topSpace, 35.w, bottomSpace),
+              child: const BackgroundGradient(child: SizedBox.expand()),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(35.w, systemBars.top, 35.w, 0),
               child: BlocConsumer<WeatherBloc, WeatherState>(
                 listenWhen:
                     (_, state) =>
@@ -60,13 +69,11 @@ class _WeatherScreenState extends State<WeatherScreen> {
                       height: MediaQuery.of(context).size.height,
                       child: SingleChildScrollView(
                         physics: AlwaysScrollableScrollPhysics(),
-                        // Inside the scroll view, so that content scrolls
-                        // behind the system navigation bar.
+                        // Inside the scroll view, so that content scrolls up
+                        // to the status bar and behind the navigation bar.
                         padding: EdgeInsets.only(
-                          bottom: max(
-                            20.w,
-                            MediaQuery.paddingOf(context).bottom + 8,
-                          ),
+                          top: max(8, topSpace - systemBars.top),
+                          bottom: bottomSpace,
                         ),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -248,7 +255,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                 },
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

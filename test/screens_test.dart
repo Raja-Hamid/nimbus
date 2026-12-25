@@ -184,10 +184,14 @@ void main() {
               );
               expect(scrollable.position.maxScrollExtent, 0);
             }
-            // Content scrolls to the screen edge, and stops above the bar.
+            // Content scrolls between the status bar and the screen edge, and
+            // stops above the navigation bar.
+            final scrollArea = tester.getRect(find.byType(Scrollable).first);
+            expect(scrollArea.top, 24);
+            expect(scrollArea.bottom, size.height);
             expect(
-              tester.getRect(find.byType(Scrollable).first).bottom,
-              size.height,
+              tester.getRect(find.text('Islamabad')).top,
+              greaterThanOrEqualTo(32),
             );
             await tester.drag(
               find.byType(Scrollable).first,
