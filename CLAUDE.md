@@ -22,10 +22,9 @@ flutter run
 flutter analyze                 # flutter_lints defaults
 dart format lib
 flutter build apk
-flutter test test/foo_test.dart --plain-name "test name"   # single test
+flutter test
+flutter test test/weather_test.dart --plain-name "test name"   # single test
 ```
-
-There is no `test/` directory yet, so `flutter test` has nothing to run.
 
 `pubspec.lock` was resolved with Flutter 3.47. With that version, `flutter analyze` and other commands that trigger `pub get` still rewrite tracked files: `analysis_options.yaml` and `ios/Flutter/*.xcconfig`, and create `ios/Podfile`. Check `git status` afterwards and keep those changes out of unrelated commits.
 
@@ -36,18 +35,19 @@ Each feature follows screen → bloc → service → model:
 - **Weather**: `WeatherBloc` is provided above `MaterialApp` in `main.dart` and fetches at startup. Pull-to-refresh dispatches `FetchWeather` again.
 - **Forecast**: `ForecastBloc` is created inside the `MaterialPageRoute` pushed from `WeatherScreen`, so it is scoped to that route and refetches each time the screen opens.
 
-Both blocs get a position from `LocationService`, then pass it to their service. Blocs reach services directly (static methods, or a `WeatherService` built in a field) with no injection. Tests can still fake everything by setting `GeolocatorPlatform.instance` and `GeocodingPlatform.instance` and wrapping the test in `http.runWithClient`. Events and states are `part` files of their bloc.
+`WeatherBloc` gets a position from `LocationService`; both blocs pass a position to their service. Blocs reach services directly (static methods, or a `WeatherService` built in a field) with no injection. Tests fake everything through `GeolocatorPlatform.instance`, `GeocodingPlatform.instance` and `http.runWithClient`; see `test/support.dart`. Events and states are `part` files of their bloc.
 
 Behavior that is easy to miss:
 
-- `LocationService` caches the position in a static field. `WeatherBloc` always asks for a fresh one (`refresh: true`), while the forecast reuses the cached one so that both screens describe the same place.
+- `ForecastBloc` is given the position stored on the displayed `Weather`, so both screens describe the same place even after a failed refresh.
+- `LocationService` puts time limits on the plugin calls that may never complete on Android. Keep `geolocator_android` at 5.2.1 or newer: older versions can freeze the app when a location request times out. When a new fix takes too long it uses the last known position if that is under three hours old.
 - Current weather is queried by latitude/longitude. Reverse geocoding only supplies the displayed city name; if it fails or returns `''` (the package never returns null), the `name` from the API response is shown.
-- `WeatherSuccess.condition` is a Lottie asset path, while `Weather.condition` is the OpenWeatherMap description text. `WeatherService.getWeatherCondition` maps one to the other.
-- That mapping is an ordered chain of substring checks, with rain tested before drizzle, thunderstorm and snow. Descriptions matching several branches take the earliest: "thunderstorm with light rain" and "light rain and snow" both resolve to the rain animation.
+- `WeatherSuccess.condition` is a Lottie asset path, while `Weather.condition` is the OpenWeatherMap description text. `WeatherService.getWeatherCondition` picks the path from `Weather.conditionId`.
+- The home screen's Temp Max and Temp Min come from Open-Meteo, because OpenWeatherMap's `temp_max` and `temp_min` only describe the current moment. They are null, shown as a dash, if that request fails; it must not fail the weather.
 - Both blocs convert exceptions to a `LoadFailure` (`lib/services/load_failure.dart`), which holds the user-facing message. `LoadErrorView` shows it with retry and, where relevant, settings buttons.
 - A failed refresh keeps the existing weather: the state stays `WeatherSuccess` with `refreshFailure` set, shown as a snackbar. `isRefreshing` is emitted first, which is what makes consecutive identical failures distinct states; `onRefresh` relies on that to finish.
 
-Open-Meteo returns `daily` as one parallel list per variable, not one object per day. `Forecast.listFromJson` zips them, skips days with missing values and maps WMO weather codes to labels; `Forecast.apiFields` is both the request list and what the parser reads. A day's code is its most severe weather, and precipitation includes melted snow. The links at the bottom of the forecast screen are required by Open-Meteo's licence, so keep them visible wherever the data is shown.
+Open-Meteo returns `daily` as one parallel list per variable, not one object per day. `Forecast.listFromJson` zips them, skips days with missing values and maps WMO weather codes to labels; `Forecast.apiFields` is both the request list and what the parser reads. A day's code is its most severe weather, and precipitation includes melted snow. `OpenMeteoCredit` is required by Open-Meteo's licence, so show it wherever the data is shown.
 
 ## UI conventions
 
