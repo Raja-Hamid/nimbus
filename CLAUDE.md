@@ -26,7 +26,7 @@ flutter test
 flutter test test/weather_test.dart --plain-name "test name"   # single test
 ```
 
-`pubspec.lock` was resolved with Flutter 3.47. With that version, `flutter analyze` and other commands that trigger `pub get` still rewrite tracked files: `analysis_options.yaml` and `ios/Flutter/*.xcconfig`, and create `ios/Podfile`. Check `git status` afterwards and keep those changes out of unrelated commits.
+`pubspec.lock` was resolved with Flutter 3.47. With that version, `flutter analyze` and other commands that trigger `pub get` still rewrite `analysis_options.yaml`. Check `git status` afterwards and keep those changes out of unrelated commits.
 
 ## Architecture
 
@@ -57,6 +57,6 @@ Open-Meteo returns `daily` as one parallel list per variable, not one object per
 
 ## Platform notes
 
-- Only Android and iOS are supported targets. The other platform folders are unconfigured `flutter create` output.
+- Only Android and iOS (15 or newer) are supported targets. iOS plugins use Swift Package Manager, so CocoaPods is not needed. The other platform folders are unconfigured `flutter create` output.
 - The Gradle, AGP and Kotlin versions are the minimum that Flutter 3.47 accepts, and it warns that they will be dropped.
 - Android release builds are signed with the debug key, and the application ID is still `com.example.nimbus`.
