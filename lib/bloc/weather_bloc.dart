@@ -27,9 +27,7 @@ class WeatherBloc extends Bloc<WeatherEvent, WeatherState> {
         emit(WeatherLoading());
       }
       try {
-        final Position position = await LocationService.getCurrentLocation(
-          refresh: true,
-        );
+        final Position position = await LocationService.getCurrentLocation();
         final Weather weather = await weatherService.fetchWeather(position);
         final String condition = weatherService.getWeatherCondition(weather);
         emit(WeatherSuccess(weather, condition));

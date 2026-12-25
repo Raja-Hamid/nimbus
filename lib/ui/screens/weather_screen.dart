@@ -11,6 +11,7 @@ import 'package:nimbus/ui/screens/forecast_screen.dart';
 import 'package:nimbus/ui/widgets/background_gradient.dart';
 import 'package:nimbus/ui/widgets/live_date_time.dart';
 import 'package:nimbus/ui/widgets/load_error_view.dart';
+import 'package:nimbus/ui/widgets/open_meteo_credit.dart';
 
 class WeatherScreen extends StatefulWidget {
   const WeatherScreen({super.key});
@@ -116,7 +117,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                               textAlign: TextAlign.center,
                             ),
                             LiveDateTime(),
-                            SizedBox(height: 30.h),
+                            SizedBox(height: 6.h),
                             Table(
                               columnWidths: const {
                                 0: FlexColumnWidth(),
@@ -128,16 +129,12 @@ class _WeatherScreenState extends State<WeatherScreen> {
                                     _buildInfoTile(
                                       'Sunrise',
                                       'assets/images/sunrise.png',
-                                      DateFormat.jm().format(
-                                        state.weather.sunrise,
-                                      ),
+                                      _formatTime(state.weather.sunrise),
                                     ),
                                     _buildInfoTile(
                                       'Sunset',
                                       'assets/images/sunset.png',
-                                      DateFormat.jm().format(
-                                        state.weather.sunset,
-                                      ),
+                                      _formatTime(state.weather.sunset),
                                     ),
                                   ],
                                 ),
@@ -170,18 +167,20 @@ class _WeatherScreenState extends State<WeatherScreen> {
                                     _buildInfoTile(
                                       'Temp Max',
                                       'assets/images/tempHigh.png',
-                                      '${state.weather.tempMax.round()}°C',
+                                      _formatTemp(state.weather.tempMax),
                                     ),
                                     _buildInfoTile(
                                       'Temp Min',
                                       'assets/images/tempLow.png',
-                                      '${state.weather.tempMin.round()}°C',
+                                      _formatTemp(state.weather.tempMin),
                                     ),
                                   ],
                                 ),
                               ],
                             ),
-                            SizedBox(height: 18.h),
+                            // Only the temperature range comes from Open-Meteo.
+                            if (state.weather.tempMax != null)
+                              const OpenMeteoCredit(),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.white.withAlpha(
@@ -219,9 +218,9 @@ class _WeatherScreenState extends State<WeatherScreen> {
                                     builder:
                                         (context) => BlocProvider(
                                           create:
-                                              (context) =>
-                                                  ForecastBloc()
-                                                    ..add(FetchForecast()),
+                                              (context) => ForecastBloc(
+                                                state.weather.position,
+                                              )..add(FetchForecast()),
                                           child: const ForecastScreen(),
                                         ),
                                   ),
@@ -251,6 +250,11 @@ class _WeatherScreenState extends State<WeatherScreen> {
       ),
     );
   }
+
+  String _formatTime(DateTime? time) =>
+      time == null ? '–' : DateFormat.jm().format(time);
+
+  String _formatTemp(double? temp) => temp == null ? '–' : '${temp.round()}°C';
 
   Widget _buildInfoTile(String label, String assetPath, String value) {
     return Row(

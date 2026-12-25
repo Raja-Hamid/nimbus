@@ -1,5 +1,5 @@
 name: nimbus
-description: "A new Flutter project."
+description: "A weather app with current conditions and a 7-day forecast."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -35,7 +35,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   http: ^1.4.0
-  geolocator: ^14.0.0
+  geolocator: ^14.2.0
   geocoding: ^3.0.0
   flutter_screenutil: ^5.9.3
   equatable: ^2.0.7
@@ -54,6 +54,10 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+  geocoding_platform_interface: ^3.2.0
+  geolocator_platform_interface: ^4.2.6
+  plugin_platform_interface: ^2.1.8
+  url_launcher_platform_interface: ^2.3.2
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -83,9 +87,6 @@ flutter:
   # list giving the asset and other descriptors for the font. For
   # example:
   fonts:
-    - family: Montserrat
-      fonts:
-        - asset: assets/fonts/Montserrat-Bold.ttf
 
     - family: SAN FRANCISCO
       fonts:

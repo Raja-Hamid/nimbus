@@ -8,7 +8,7 @@ import 'package:nimbus/bloc/forecast_bloc.dart';
 import 'package:nimbus/models/forecast.dart';
 import 'package:nimbus/ui/widgets/background_gradient.dart';
 import 'package:nimbus/ui/widgets/load_error_view.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:nimbus/ui/widgets/open_meteo_credit.dart';
 
 class ForecastScreen extends StatefulWidget {
   const ForecastScreen({super.key});
@@ -59,7 +59,7 @@ class _ForecastScreenState extends State<ForecastScreen> {
                                     (_, i) => _buildForecastCard(forecast[i]),
                               ),
                             ),
-                            _buildAttribution(),
+                            const OpenMeteoCredit(),
                           ],
                         ),
                       },
@@ -196,32 +196,5 @@ class _ForecastScreenState extends State<ForecastScreen> {
 
   Widget _buildDetail(String text) {
     return Text(text, style: TextStyle(color: Colors.white, fontSize: 13.sp));
-  }
-
-  /// Open-Meteo's licence requires these links next to its data.
-  Widget _buildAttribution() {
-    return Wrap(
-      alignment: WrapAlignment.center,
-      children: [
-        _buildLink('Weather data by Open-Meteo.com', 'https://open-meteo.com/'),
-        _buildLink('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
-      ],
-    );
-  }
-
-  Widget _buildLink(String text, String url) {
-    return TextButton(
-      onPressed:
-          () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: Colors.white70,
-          fontSize: 13,
-          decoration: TextDecoration.underline,
-          decorationColor: Colors.white70,
-        ),
-      ),
-    );
   }
 }
