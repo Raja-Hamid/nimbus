@@ -21,7 +21,8 @@ class Weather {
     required this.lastUpdated,
   });
 
-  factory Weather.fromJson(Map<String, dynamic> json) {
+  /// [city] is shown instead of the place name in the response.
+  factory Weather.fromJson(Map<String, dynamic> json, {String? city}) {
     final DateTime currentTime = DateTime.fromMillisecondsSinceEpoch(
       json['dt'] * 1000,
     );
@@ -41,7 +42,7 @@ class Weather {
     }
 
     return Weather(
-      city: json['name'],
+      city: city ?? json['name'],
       temperature: json['main']['temp'].toDouble(),
       tempMax: json['main']['temp_max'].toDouble(),
       tempMin: json['main']['temp_min'].toDouble(),

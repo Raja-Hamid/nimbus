@@ -6,36 +6,33 @@ import 'package:nimbus/constants/keys.dart';
 import 'package:nimbus/models/weather.dart';
 
 class WeatherService {
-  static const String baseUrl =
-      'https://api.openweathermap.org/data/2.5/weather';
-
   Future<Weather> fetchWeather(Position position) async {
-    return await _getWeatherByCity(position);
+    final Uri uri = Uri.https('api.openweathermap.org', '/data/2.5/weather', {
+      'lat': '${position.latitude}',
+      'lon': '${position.longitude}',
+      'appid': apiKey,
+      'units': 'metric',
+    });
+    final cityName = _getCityName(position);
+    final response = await http.get(uri).timeout(const Duration(seconds: 15));
+
+    if (response.statusCode != 200) {
+      throw Exception('Weather request failed: ${response.statusCode}');
+    }
+    return Weather.fromJson(jsonDecode(response.body), city: await cityName);
   }
 
-  Future<String> _getCityFromLocation(Position position) async {
-    final List<Placemark> placeMarks = await placemarkFromCoordinates(
-      position.latitude,
-      position.longitude,
-    );
-
-    final city =
-        placeMarks.first.locality ??
-        placeMarks.first.administrativeArea ??
-        'London';
-    return city;
-  }
-
-  Future<Weather> _getWeatherByCity(Position position) async {
-    String city = await _getCityFromLocation(position);
-    final Uri uri = Uri.parse('$baseUrl?q=$city&appid=$apiKey&units=metric');
-    final http.Response response = await http.get(uri);
-
-    if (response.statusCode == 200) {
-      final Map<String, dynamic> json = jsonDecode(response.body);
-      return Weather.fromJson(json);
-    } else {
-      throw Exception('Failed to load weather for $city');
+  /// The name is only a label, so a failed lookup must not fail the weather.
+  Future<String?> _getCityName(Position position) async {
+    try {
+      final placemarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      ).timeout(const Duration(seconds: 5));
+      final locality = placemarks.first.locality;
+      return locality == null || locality.isEmpty ? null : locality;
+    } catch (_) {
+      return null;
     }
   }
 

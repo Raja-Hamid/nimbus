@@ -8,6 +8,7 @@ import 'package:nimbus/bloc/weather_bloc.dart';
 import 'package:nimbus/ui/screens/forecast_screen.dart';
 import 'package:nimbus/ui/widgets/background_gradient.dart';
 import 'package:nimbus/ui/widgets/live_date_time.dart';
+import 'package:nimbus/ui/widgets/load_error_view.dart';
 
 class WeatherScreen extends StatefulWidget {
   const WeatherScreen({super.key});
@@ -24,7 +25,15 @@ class _WeatherScreenState extends State<WeatherScreen> {
       extendBodyBehindAppBar: true,
       body: RefreshIndicator(
         onRefresh: () async {
-          context.read<WeatherBloc>().add(FetchWeather());
+          final bloc = context.read<WeatherBloc>();
+          final finished = bloc.stream.firstWhere(
+            (state) =>
+                state is WeatherFailure ||
+                (state is WeatherSuccess && !state.isRefreshing),
+            orElse: () => bloc.state,
+          );
+          bloc.add(FetchWeather());
+          await finished;
         },
         child: Padding(
           padding: EdgeInsets.fromLTRB(
@@ -36,7 +45,16 @@ class _WeatherScreenState extends State<WeatherScreen> {
           child: SizedBox(
             height: MediaQuery.of(context).size.height,
             child: BackgroundGradient(
-              child: BlocBuilder<WeatherBloc, WeatherState>(
+              child: BlocConsumer<WeatherBloc, WeatherState>(
+                listenWhen:
+                    (_, state) =>
+                        state is WeatherSuccess && state.refreshFailure != null,
+                listener: (context, state) {
+                  final failure = (state as WeatherSuccess).refreshFailure!;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(SnackBar(content: Text(failure.message)));
+                },
                 builder: (context, state) {
                   if (state is WeatherSuccess) {
                     return SizedBox(
@@ -212,11 +230,10 @@ class _WeatherScreenState extends State<WeatherScreen> {
                       ),
                     );
                   } else if (state is WeatherFailure) {
-                    return Center(
-                      child: Text(
-                        'Failed to load weather',
-                        style: TextStyle(color: Colors.white),
-                      ),
+                    return LoadErrorView(
+                      failure: state.failure,
+                      onRetry:
+                          () => context.read<WeatherBloc>().add(FetchWeather()),
                     );
                   } else {
                     return Center(child: CircularProgressIndicator());
