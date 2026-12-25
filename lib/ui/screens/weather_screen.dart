@@ -96,7 +96,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                                 textAlign: TextAlign.start,
                               ),
                             ),
-                            SizedBox(height: 25.h),
+                            SizedBox(height: 12.h),
                             Lottie.asset(state.condition),
                             Text(
                               '${state.weather.temperature.round()}°C',

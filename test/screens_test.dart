@@ -158,20 +158,27 @@ void main() {
   group('fits', () {
     const sizes = {
       'phone': Size(412, 915),
+      'iPhone': Size(402, 874),
       'narrow phone': Size(360, 640),
       'small phone': Size(320, 568),
       'landscape': Size(915, 412),
       'tablet': Size(800, 1280),
     };
     for (final MapEntry(key: name, value: size) in sizes.entries) {
+      final bottomBar = name == 'iPhone' ? 34.0 : 48.0;
       for (final textScale in [1.0, 1.3, 2.0]) {
         testWidgets(
           '$name at ${textScale}x text',
           (tester) => fakes.run(() async {
-            setScreen(tester, size: size, textScale: textScale);
+            setScreen(
+              tester,
+              size: size,
+              textScale: textScale,
+              navigationBar: bottomBar,
+            );
             await tester.pumpWidget(app(weatherScreen()));
             await settle(tester);
-            if (name == 'phone' && textScale == 1) {
+            if ({'phone', 'iPhone'}.contains(name) && textScale == 1) {
               final scrollable = tester.state<ScrollableState>(
                 find.byType(Scrollable).first,
               );
@@ -181,7 +188,7 @@ void main() {
             await settle(tester);
             expect(
               tester.getRect(find.byType(ElevatedButton)).bottom,
-              lessThanOrEqualTo(size.height - 48),
+              lessThanOrEqualTo(size.height - bottomBar),
             );
             await close(tester);
 
@@ -190,7 +197,7 @@ void main() {
             expect(find.byType(OpenMeteoCredit).hitTestable(), findsOneWidget);
             expect(
               tester.getRect(find.byType(OpenMeteoCredit)).bottom,
-              lessThanOrEqualTo(size.height - 48),
+              lessThanOrEqualTo(size.height - bottomBar),
             );
             await tester.scrollUntilVisible(
               find.text('Wed, Dec 30'),
