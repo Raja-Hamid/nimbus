@@ -59,4 +59,4 @@ Open-Meteo returns `daily` as one parallel list per variable, not one object per
 
 - Only Android and iOS (15 or newer) are supported targets. iOS plugins use Swift Package Manager, so CocoaPods is not needed. The other platform folders are unconfigured `flutter create` output.
 - The Gradle, AGP and Kotlin versions are the minimum that Flutter 3.47 accepts, and it warns that they will be dropped.
-- Android release builds are signed with the debug key, and the application ID is still `com.example.nimbus`.
+- The app ID is `tech.zephyro.nimbus` on Android and iOS. Android release builds are still signed with the debug key.

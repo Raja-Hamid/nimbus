@@ -1,4 +1,4 @@
-package com.example.nimbus
+package tech.zephyro.nimbus
 
 import io.flutter.embedding.android.FlutterActivity
 
