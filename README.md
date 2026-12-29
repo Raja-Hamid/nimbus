@@ -2,6 +2,11 @@
 
 A weather app for Android and iOS that draws the next 24 hours as a landscape. The hills are the temperature, the sky runs from now into tomorrow, and rain and snow fall where they are forecast.
 
+<p align="center">
+  <img src="docs/demo.webp" width="300" alt="Dragging along the landscape through the next 24 hours in Edinburgh, from a cloudy afternoon through a rainy night to snow, then opening Wednesday in the week below">
+</p>
+<p align="center"><a href="docs/demo.mp4">Watch the video in higher quality</a></p>
+
 | Now | Drag to another hour | Below freezing | The week |
 | --- | --- | --- | --- |
 | <img src="docs/screenshots/now.png" width="200" alt="Edinburgh on a rainy afternoon: the current temperature above hills, with rain through the night and snow the next day"> | <img src="docs/screenshots/later.png" width="200" alt="The same landscape with the marker dragged to the night, and the sky, temperature and description changed to match"> | <img src="docs/screenshots/snow.png" width="200" alt="Sapporo on a winter night: hills covered in white because every hour is below freezing"> | <img src="docs/screenshots/week.png" width="200" alt="The seven-day forecast with temperature ranges, above today's sunrise, sunset, wind, humidity and UV index"> |

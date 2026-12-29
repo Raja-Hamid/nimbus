@@ -68,5 +68,5 @@ Open-Meteo returns one parallel list per variable, not one object per hour or da
 
 - Only Android and iOS (15 or newer) are supported targets. iOS plugins use Swift Package Manager, so CocoaPods is not needed. The other platform folders are unconfigured `flutter create` output.
 - The Gradle, AGP and Kotlin versions are the ones Flutter 3.50 uses for new projects, and it refuses to build with an Android Gradle Plugin older than 9.1.1. Builds need Java 17 or newer.
-- The screenshots in `docs/screenshots` are for the README. Retake them when the design changes.
+- `docs` holds the README's screenshots and its video, as `demo.webp` (plays in the README) and `demo.mp4`. Retake them when the design changes.
 - The app ID is `tech.zephyro.nimbus` on Android and iOS. Android release builds are still signed with the debug key.
