@@ -165,7 +165,7 @@ class _Day extends StatelessWidget {
       '${_short(day.precipitation)} mm of ${fall == 'snow' ? 'melted snow' : fall}'
     else
       'No $fall',
-    'Wind up to ${day.maxWind.round()} km/h',
+    'Wind up to ${windSpeed(day.maxWind)}',
     if (day.uvMax case final uv?) 'UV index up to ${uv.round()}',
   ];
 

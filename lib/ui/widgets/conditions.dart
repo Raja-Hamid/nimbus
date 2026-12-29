@@ -22,7 +22,7 @@ class Conditions extends StatelessWidget {
               '${windOrigin(direction)} wind',
             _ => 'Wind',
           },
-          speed.round() == 0 ? 'Calm' : '${speed.round()} km/h',
+          speed.round() == 0 ? 'Calm' : windSpeed(speed),
         ),
       if (weather.humidity case final humidity?) ('Humidity', '$humidity%'),
       if (weather.days.firstOrNull?.uvMax case final uv?)

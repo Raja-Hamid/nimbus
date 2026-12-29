@@ -96,6 +96,9 @@ String _capitalized(String text) => text[0].toUpperCase() + text.substring(1);
 String fallWord(Sky sky, double temperature) =>
     sky == Sky.snow || (!sky.isWet && temperature <= 0) ? 'snow' : 'rain';
 
+/// Never split across lines, not even after the slash.
+String windSpeed(double speed) => '${speed.round()}\u00A0km/\u2060h';
+
 /// Without a minus sign on zero.
 String degrees(double temperature) {
   final rounded = temperature.round();
