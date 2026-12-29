@@ -16,31 +16,22 @@ class WeatherBloc extends Bloc<WeatherEvent, WeatherState> {
     on<FetchWeather>((event, emit) async {
       final previous = state;
       if (previous is WeatherSuccess) {
-        emit(
-          WeatherSuccess(
-            previous.weather,
-            previous.condition,
-            isRefreshing: true,
-          ),
-        );
+        emit(WeatherSuccess(previous.weather, isRefreshing: true));
       } else {
         emit(WeatherLoading());
       }
       try {
         final Position position = await LocationService.getCurrentLocation();
         final Weather weather = await weatherService.fetchWeather(position);
-        final String condition = weatherService.getWeatherCondition(weather);
-        emit(WeatherSuccess(weather, condition));
+        emit(WeatherSuccess(weather));
       } catch (e, stackTrace) {
         addError(e, stackTrace);
         final failure = LoadFailure.from(e);
+        // Not `previous`: another refresh may have succeeded meanwhile.
+        final current = state;
         emit(
-          previous is WeatherSuccess
-              ? WeatherSuccess(
-                previous.weather,
-                previous.condition,
-                refreshFailure: failure,
-              )
+          current is WeatherSuccess
+              ? WeatherSuccess(current.weather, refreshFailure: failure)
               : WeatherFailure(failure),
         );
       }
