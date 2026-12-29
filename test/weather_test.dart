@@ -7,9 +7,9 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:nimbus/bloc/weather_bloc.dart';
+import 'package:nimbus/models/sky.dart';
 import 'package:nimbus/models/weather.dart';
 import 'package:nimbus/services/load_failure.dart';
-import 'package:nimbus/services/weather_service.dart';
 
 import 'support.dart';
 
@@ -54,45 +54,58 @@ void main() {
       expect((await loadWeather()).city, 'Station');
       fakes.geocoding.reply = () async => throw Exception();
       expect((await loadWeather()).city, 'Station');
+      // At sea, for example.
+      fakes.weather =
+          (_) async =>
+              http.Response(jsonEncode({...weatherJson(), 'name': ''}), 200);
+      expect((await loadWeather()).city, 'Your location');
     }),
   );
 
-  group('temperature range', () {
-    test(
-      'comes from the daily forecast',
-      () => fakes.run(() async {
+  test(
+    'what is measured now replaces the forecast for this hour',
+    () => fakes.run(() async {
+      final weather = await loadWeather();
+      expect(weather.hours, hasLength(25));
+      expect(weather.now.time, DateTime.utc(2026, 12, 24, 15));
+      expect(weather.now.temperature, 17);
+      expect(weather.now.label, 'Broken clouds');
+      expect(weather.hours[1].temperature, 16.1);
+      expect(weather.windSpeed, closeTo(11.5, 0.1));
+    }),
+  );
+
+  test(
+    "today's range includes the current temperature",
+    () => fakes.run(() async {
+      Future<(double, double)> range() async {
+        final today = (await loadWeather()).days.first;
+        return (today.tMin, today.tMax);
+      }
+
+      expect(await range(), (9.2, 18.2));
+      fakes.weather =
+          (_) async =>
+              http.Response(jsonEncode(weatherJson(temperature: 20)), 200);
+      expect(await range(), (9.2, 20));
+    }),
+  );
+
+  test(
+    'the forecast is optional',
+    () => fakes.run(() async {
+      for (final reply in <Reply>[
+        (_) async => throw http.ClientException('offline'),
+        (_) async => http.Response('{}', 500),
+        (_) async => http.Response('{"daily":{}}', 200),
+      ]) {
+        fakes.forecast = reply;
         final weather = await loadWeather();
-        expect((weather.tempMin, weather.tempMax), (9.2, 18.2));
-      }),
-    );
-
-    test(
-      'always includes the current temperature',
-      () => fakes.run(() async {
-        fakes.forecast =
-            (_) async => http.Response(
-              '{"daily":{"temperature_2m_min":[9],"temperature_2m_max":[16]}}',
-              200,
-            );
-        expect((await loadWeather()).tempMax, 17);
-      }),
-    );
-
-    test(
-      'is optional',
-      () => fakes.run(() async {
-        for (final reply in <Reply>[
-          (_) async => throw http.ClientException('offline'),
-          (_) async => http.Response('{}', 500),
-          (_) async => http.Response('{"daily":{}}', 200),
-        ]) {
-          fakes.forecast = reply;
-          final weather = await loadWeather();
-          expect((weather.tempMin, weather.tempMax), (null, null));
-        }
-      }),
-    );
-  });
+        expect(weather.hasForecast, false);
+        expect(weather.now.temperature, 17);
+      }
+    }),
+  );
 
   test(
     'refreshing uses the new location',
@@ -103,6 +116,27 @@ void main() {
       final state = await load(bloc) as WeatherSuccess;
       expect(fakes.sentTo(openWeather).last.url.queryParameters['lat'], '24.8');
       expect(state.weather.position.latitude, 24.8);
+    }),
+  );
+
+  test(
+    'a failed refresh keeps what another refresh loaded meanwhile',
+    () => fakes.run(() async {
+      final bloc = WeatherBloc();
+      await load(bloc);
+      final slow = Completer<http.Response>();
+      fakes.weather = (_) => slow.future;
+      bloc.add(FetchWeather());
+      await pumpEventQueue();
+      fakes.weather =
+          (_) async =>
+              http.Response(jsonEncode(weatherJson(temperature: 21)), 200);
+      await load(bloc);
+      slow.completeError(http.ClientException(''));
+      await pumpEventQueue();
+      final state = bloc.state as WeatherSuccess;
+      expect(state.refreshFailure, LoadFailure.connection);
+      expect(state.weather.now.temperature, 21);
     }),
   );
 
@@ -208,27 +242,19 @@ void main() {
     }),
   );
 
-  test('picks an existing animation for every condition', () {
-    for (final (id, day, dark) in [
-      (201, 'thunderstorm', 'thunderstorm'),
-      (301, 'day_drizzle', 'night_drizzle'),
-      (500, 'day_rain', 'night_rain'),
-      (511, 'day_rain', 'night_rain'),
-      (616, 'snow', 'snow'),
-      (741, 'atmosphere', 'atmosphere'),
-      (800, 'day_clear', 'night_clear'),
-      (804, 'day_clouds', 'night_clouds'),
+  test('draws every OpenWeatherMap condition', () {
+    for (final (id, sky) in [
+      (201, Sky.thunder),
+      (301, Sky.rain),
+      (511, Sky.rain),
+      (616, Sky.snow),
+      (741, Sky.fog),
+      (781, Sky.cloudy),
+      (800, Sky.clear),
+      (802, Sky.partlyCloudy),
+      (804, Sky.cloudy),
     ]) {
-      String asset(String icon) => WeatherService().getWeatherCondition(
-        Weather.fromJson(
-          weatherJson(id: id, icon: icon),
-          position: fakes.location.position(),
-        ),
-      );
-      expect(asset('01d'), 'assets/lotties/$day.json');
-      expect(asset('01n'), 'assets/lotties/$dark.json');
-      expect(File('assets/lotties/$day.json').existsSync(), true);
-      expect(File('assets/lotties/$dark.json').existsSync(), true);
+      expect(Sky.fromOpenWeather(id), sky);
     }
   });
 }
