@@ -201,7 +201,8 @@ void main() {
       await tester.pumpWidget(app(weatherScreen()));
       await settle(tester);
       final details = find.text(
-        'Light rain. 7.4 mm of rain. Wind up to 26 km/h. UV index up to 1.',
+        'Light rain. 7.4 mm of rain. Wind up to 26\u00A0km/\u2060h. '
+        'UV index up to 1.',
       );
       await tester.ensureVisible(find.text('Sat'));
       await settle(tester);
